@@ -12,7 +12,7 @@ env:
   REGION: asia-south1
   AR_REPOSITORY:  cloudrun
   IMAGE_NAME:  cloudrun
-  SERVICE_NAME:demo-flask-app
+  SERVICE_NAME: demo-flask-app
   DEPLOY_SA: terraform-sa@k8s-oct26.iam.gserviceaccount.com
   RUNTIME_SA: terraform-sa@k8s-oct26.iam.gserviceaccount.com
   WIF_PROVIDER: projects/492136159530/locations/global/workloadIdentityPools/demo-pool/providers/github-provider
