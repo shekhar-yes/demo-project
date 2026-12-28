@@ -74,4 +74,4 @@ jobs:
           gcloud run services describe "$SERVICE_NAME" \
             --region="$REGION" \
             --project="$PROJECT_ID" \
-            --format="value(statu
+            --format="value(status.url)"
