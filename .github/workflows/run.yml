@@ -4,7 +4,7 @@ name: Build and Deploy Flask App to Cloud Run
 on:
   push:
     branches:
-      - main
+      - cloudrun
   workflow_dispatch:
 
 env:
