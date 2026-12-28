@@ -1,0 +1,77 @@
+
+name: Build and Deploy Flask App to Cloud Run
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  PROJECT_ID: k8s-oct26
+  REGION: asia-south1
+  AR_REPOSITORY:  cloudrun
+  IMAGE_NAME:  cloudrun
+  SERVICE_NAME:demo-flask-app
+  DEPLOY_SA: terraform-sa@k8s-oct26.iam.gserviceaccount.com
+  RUNTIME_SA: terraform-sa@k8s-oct26.iam.gserviceaccount.com
+  WIF_PROVIDER: projects/492136159530/locations/global/workloadIdentityPools/demo-pool/providers/github-provider
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud using WIF
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+
+      - name: Setup Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+
+      - name: Configure Docker authentication
+        run: |
+          gcloud auth configure-docker \
+            ${{ env.REGION }}-docker.pkg.dev \
+            --quiet
+
+      - name: Build Docker image
+        run: |
+          IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPOSITORY}/${IMAGE_NAME}:${GITHUB_SHA}"
+          docker build -t "$IMAGE_URI" .
+
+      - name: Push image to Artifact Registry
+        run: |
+          IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPOSITORY}/${IMAGE_NAME}:${GITHUB_SHA}"
+          docker push "$IMAGE_URI"
+
+      - name: Deploy to Cloud Run
+        run: |
+          IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/${AR_REPOSITORY}/${IMAGE_NAME}:${GITHUB_SHA}"
+
+          gcloud run deploy "$SERVICE_NAME" \
+            --image="$IMAGE_URI" \
+            --region="$REGION" \
+            --platform=managed \
+            --service-account="$RUNTIME_SA" \
+            --port=8080 \
+            --project="$PROJECT_ID" \
+            --quiet
+
+      - name: Show Cloud Run URL
+        run: |
+          gcloud run services describe "$SERVICE_NAME" \
+            --region="$REGION" \
+            --project="$PROJECT_ID" \
+            --format="value(statu
