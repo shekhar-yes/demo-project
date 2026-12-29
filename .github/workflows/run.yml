@@ -65,7 +65,7 @@ jobs:
             --region="$REGION" \
             --platform=managed \
             --service-account="$RUNTIME_SA" \
-            --port=8080 \
+            --port=8081 \
             --project="$PROJECT_ID" \
             --quiet
 
